@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DoctorTrack — Doctor &amp; Patient Scheduling (Web Edition)</title>
+    <meta name="description" content="DoctorTrack Web Edition: Modern clinical scheduling suite for managing doctors, patient registries, and conflict-checked appointments." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230D9488'/%3E%3Crect x='17' y='9' width='6' height='22' rx='3' fill='white'/%3E%3Crect x='9' y='17' width='22' height='6' rx='3' fill='white'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+    <!-- =================================================================== -->
+    <!-- MODERN MINIMALIST ANIMATED LOADING SCREEN (60 FPS CANVAS)           -->
+    <!-- =================================================================== -->
+    <div id="splashOverlay" class="splash-overlay" role="status" aria-live="polite" aria-label="Loading DoctorTrack">
+        <div class="splash-card">
+            <canvas id="splashCanvas" width="540" height="330"></canvas>
+        </div>
+    </div>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- =================================================================== -->
+    <!-- MAIN APPLICATION SHELL                                              -->
+    <!-- =================================================================== -->
+    <div id="appShell" class="app-shell">
+
+        <!-- Left Dark-Slate Sidebar -->
+        <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+            <div class="sidebar-top">
+                <div class="brand">
+                    <div class="brand-icon" aria-hidden="true">
+                        <span class="cross-v"></span>
+                        <span class="cross-h"></span>
+                    </div>
+                    <div class="brand-text">
+                        <h1>DoctorTrack</h1>
+                        <span>Clinic Scheduling Suite</span>
+                    </div>
+                </div>
+
+                <div class="nav-section-label">NAVIGATION</div>
+                <nav class="nav-list" id="navList">
+                    <button class="nav-btn active" data-view="dashboard"
+                            data-title="Dashboard Overview"
+                            data-subtitle="Real-time summary of today's clinic schedule and doctor availability">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="9" rx="2"></rect>
+                            <rect x="14" y="3" width="7" height="5" rx="2"></rect>
+                            <rect x="14" y="12" width="7" height="9" rx="2"></rect>
+                            <rect x="3" y="16" width="7" height="5" rx="2"></rect>
+                        </svg>
+                        <span>Dashboard Overview</span>
+                    </button>
+
+                    <button class="nav-btn" data-view="patients"
+                            data-title="Patient Registry &amp; Records"
+                            data-subtitle="Manage patient profiles, blood types, contact details, and medical notes">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <span>Patient Registry</span>
+                    </button>
+
+                    <button class="nav-btn" data-view="appointments"
+                            data-title="Appointment &amp; Scheduling Engine"
+                            data-subtitle="Book, reschedule, and filter patient appointments with conflict protection">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <span>Appointment Schedule</span>
+                    </button>
+
+                    <button class="nav-btn" data-view="doctors"
+                            data-title="Doctor Tracker &amp; Availability"
+                            data-subtitle="Manage doctors, specialties, shift hours, fees, and live clinic status">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"></path>
+                            <path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"></path>
+                            <circle cx="20" cy="10" r="2"></circle>
+                        </svg>
+                        <span>Doctor Tracker</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="sidebar-bottom">
+                <div class="edition-box">
+                    <div class="edition-badge">
+                        <span class="pulse-dot"></span>
+                        Web Edition · Local Storage
+                    </div>
+                    <div class="edition-actions">
+                        <button id="btnExportSql" class="btn-sidebar-util" title="Export current browser data as MySQL script">Export SQL</button>
+                        <button id="btnResetDemo" class="btn-sidebar-util" title="Restore initial sample clinic records">Reset Data</button>
+                    </div>
+                </div>
+
+                <div class="clock-card">
+                    <div id="clockTime" class="clock-time">--:--:-- --</div>
+                    <div id="clockDate" class="clock-date">Loading date...</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Workspace -->
+        <div class="workspace">
+
+            <!-- Top Header Bar -->
+            <header class="top-header card">
+                <div class="header-left">
+                    <button id="btnMenuToggle" class="btn-menu-toggle" aria-label="Toggle navigation">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <div class="header-titles">
+                        <h2 id="topViewTitle">Dashboard Overview</h2>
+                        <p id="topViewSubtitle">Real-time summary of today's clinic schedule and doctor availability</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button id="btnRefreshData" class="btn btn-neutral">Refresh Data</button>
+                    <button id="btnQuickBook" class="btn btn-primary">+ New Appointment</button>
+                </div>
+            </header>
+
+            <!-- Dynamic View Area -->
+            <main class="view-container">
+
+                <!-- ======================================================= -->
+                <!-- SKELETON LOADER (DASHBOARD MODE)                        -->
+                <!-- ======================================================= -->
+                <section id="skeletonDashboard" class="view-panel hidden" aria-hidden="true">
+                    <div class="kpi-grid">
+                        <div class="card skel-kpi">
+                            <div class="skel-bar skel-w-45 skel-h-11"></div>
+                            <div class="skel-bar skel-w-25 skel-h-28"></div>
+                            <div class="skel-bar skel-w-60 skel-h-10"></div>
+                        </div>
+                        <div class="card skel-kpi">
+                            <div class="skel-bar skel-w-45 skel-h-11"></div>
+                            <div class="skel-bar skel-w-25 skel-h-28"></div>
+                            <div class="skel-bar skel-w-60 skel-h-10"></div>
+                        </div>
+                        <div class="card skel-kpi">
+                            <div class="skel-bar skel-w-45 skel-h-11"></div>
+                            <div class="skel-bar skel-w-25 skel-h-28"></div>
+                            <div class="skel-bar skel-w-60 skel-h-10"></div>
+                        </div>
+                        <div class="card skel-kpi">
+                            <div class="skel-bar skel-w-45 skel-h-11"></div>
+                            <div class="skel-bar skel-w-25 skel-h-28"></div>
+                            <div class="skel-bar skel-w-60 skel-h-10"></div>
+                        </div>
+                    </div>
+                    <div class="dashboard-split">
+                        <div class="card skel-panel">
+                            <div class="skel-row-between">
+                                <div class="skel-bar skel-w-35 skel-h-18"></div>
+                                <div class="skel-btn-group">
+                                    <div class="skel-bar skel-pill-btn"></div>
+                                    <div class="skel-bar skel-pill-btn"></div>
+                                    <div class="skel-bar skel-pill-btn-sm"></div>
+                                </div>
+                            </div>
+                            <div class="skel-table-head"></div>
+                            <div class="skel-table-rows">
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                            </div>
+                        </div>
+                        <div class="card skel-panel">
+                            <div class="skel-row-between">
+                                <div class="skel-bar skel-w-55 skel-h-18"></div>
+                                <div class="skel-bar skel-pill-btn-sm"></div>
+                            </div>
+                            <div class="skel-table-head"></div>
+                            <div class="skel-table-rows">
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ======================================================= -->
+                <!-- SKELETON LOADER (SPLIT FORM + TABLE MODE)               -->
+                <!-- ======================================================= -->
+                <section id="skeletonSplit" class="view-panel hidden" aria-hidden="true">
+                    <div class="split-layout">
+                        <div class="card skel-panel">
+                            <div class="skel-bar skel-w-55 skel-h-18"></div>
+                            <div class="skel-form-fields">
+                                <div class="skel-field"><div class="skel-bar skel-w-40 skel-h-11"></div><div class="skel-bar skel-input"></div></div>
+                                <div class="skel-field"><div class="skel-bar skel-w-35 skel-h-11"></div><div class="skel-bar skel-input"></div></div>
+                                <div class="skel-field"><div class="skel-bar skel-w-50 skel-h-11"></div><div class="skel-bar skel-input"></div></div>
+                                <div class="skel-field"><div class="skel-bar skel-w-35 skel-h-11"></div><div class="skel-bar skel-input"></div></div>
+                                <div class="skel-field"><div class="skel-bar skel-w-45 skel-h-11"></div><div class="skel-bar skel-input"></div></div>
+                            </div>
+                            <div class="skel-btn-grid">
+                                <div class="skel-bar skel-btn"></div>
+                                <div class="skel-bar skel-btn"></div>
+                                <div class="skel-bar skel-btn"></div>
+                                <div class="skel-bar skel-btn"></div>
+                            </div>
+                        </div>
+                        <div class="card skel-panel">
+                            <div class="skel-filter-row">
+                                <div class="skel-bar skel-filter-box"></div>
+                                <div class="skel-bar skel-filter-box"></div>
+                                <div class="skel-bar skel-filter-box-lg"></div>
+                            </div>
+                            <div class="skel-table-head"></div>
+                            <div class="skel-table-rows">
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                                <div class="skel-table-row"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ======================================================= -->
+                <!-- 1. DASHBOARD OVERVIEW                                   -->
+                <!-- ======================================================= -->
+                <section id="viewDashboard" class="view-panel hidden">
+                    <div class="kpi-grid">
+                        <div class="card kpi-card accent-teal">
+                            <span class="kpi-title">ACTIVE DOCTORS</span>
+                            <strong id="kpiDoctorsValue" class="kpi-value">0</strong>
+                            <span id="kpiDoctorsSub" class="kpi-sub text-teal">0 Available right now</span>
+                        </div>
+                        <div class="card kpi-card accent-info">
+                            <span class="kpi-title">REGISTERED PATIENTS</span>
+                            <strong id="kpiPatientsValue" class="kpi-value">0</strong>
+                            <span id="kpiPatientsSub" class="kpi-sub text-info">Registered profiles</span>
+                        </div>
+                        <div class="card kpi-card accent-warning">
+                            <span class="kpi-title">TODAY'S SCHEDULE</span>
+                            <strong id="kpiTodayApptValue" class="kpi-value">0</strong>
+                            <span id="kpiTodayApptSub" class="kpi-sub text-warning">Scheduled for today</span>
+                        </div>
+                        <div class="card kpi-card accent-success">
+                            <span class="kpi-title">COMPLETED TODAY</span>
+                            <strong id="kpiCompletedValue" class="kpi-value">0</strong>
+                            <span id="kpiCompletedSub" class="kpi-sub text-success">0 Active / Waiting today</span>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-split">
+                        <!-- Left: Today's Queue -->
+                        <div class="card panel-card">
+                            <div class="panel-header">
+                                <h3 id="dashQueueHeading">Today's Appointment Queue</h3>
+                                <div class="panel-actions">
+                                    <button id="btnDashStartConsult" class="btn btn-sm btn-soft-warning">Start Consult</button>
+                                    <button id="btnDashComplete" class="btn btn-sm btn-soft-success">Mark Completed</button>
+                                    <button id="btnDashCancel" class="btn btn-sm btn-soft-danger">Cancel</button>
+                                </div>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table" id="dashQueueTable">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Time Slot</th>
+                                            <th>Patient</th>
+                                            <th>Doctor</th>
+                                            <th>Specialty</th>
+                                            <th>Reason</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashQueueBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Right: Doctor Live Availability -->
+                        <div class="card panel-card">
+                            <div class="panel-header">
+                                <h3>Doctor Live Availability</h3>
+                                <button id="btnDashCycleDoc" class="btn btn-sm btn-soft-teal">Cycle Status</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table" id="dashDoctorTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Doctor</th>
+                                            <th>Specialty</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashDoctorBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ======================================================= -->
+                <!-- 2. PATIENT REGISTRY VIEW                                -->
+                <!-- ======================================================= -->
+                <section id="viewPatients" class="view-panel hidden">
+                    <div class="split-layout">
+                        <div class="card form-card">
+                            <h3>Patient Registration</h3>
+                            <form id="patientForm" class="crud-form" autocomplete="off">
+                                <div class="form-fields">
+                                    <div class="field-group">
+                                        <label for="patName">Patient Full Name</label>
+                                        <input id="patName" type="text" placeholder="e.g. Juan Dela Cruz" required />
+                                    </div>
+                                    <div class="field-row-2">
+                                        <div class="field-group">
+                                            <label for="patAge">Age (Years)</label>
+                                            <input id="patAge" type="number" min="0" max="150" placeholder="32" required />
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="patGender">Gender</label>
+                                            <select id="patGender">
+                                                <option value="Male">Male</option>
+                                                <option value="Female">Female</option>
+                                                <option value="Other">Other</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="field-row-2">
+                                        <div class="field-group">
+                                            <label for="patBlood">Blood Type</label>
+                                            <select id="patBlood">
+                                                <option value="O+">O+</option>
+                                                <option value="O-">O-</option>
+                                                <option value="A+">A+</option>
+                                                <option value="A-">A-</option>
+                                                <option value="B+">B+</option>
+                                                <option value="B-">B-</option>
+                                                <option value="AB+">AB+</option>
+                                                <option value="AB-">AB-</option>
+                                                <option value="Unknown">Unknown</option>
+                                            </select>
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="patPhone">Contact Number</label>
+                                            <input id="patPhone" type="text" placeholder="0918-222-3301" required />
+                                        </div>
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="patNotes">Medical Notes / Allergies</label>
+                                        <textarea id="patNotes" rows="3" placeholder="Allergies, chronic conditions, notes..."></textarea>
+                                    </div>
+                                </div>
+                                <div class="btn-grid-2x2">
+                                    <button type="button" id="btnAddPatient" class="btn btn-primary">Add Patient</button>
+                                    <button type="button" id="btnUpdatePatient" class="btn btn-info">Update</button>
+                                    <button type="button" id="btnDeletePatient" class="btn btn-danger">Delete</button>
+                                    <button type="button" id="btnClearPatient" class="btn btn-neutral">Clear</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="card panel-card">
+                            <div class="filter-bar">
+                                <div class="filter-item">
+                                    <label for="filterPatBlood">Blood Type:</label>
+                                    <select id="filterPatBlood">
+                                        <option value="All">All Blood Types</option>
+                                        <option value="O+">O+</option>
+                                        <option value="O-">O-</option>
+                                        <option value="A+">A+</option>
+                                        <option value="A-">A-</option>
+                                        <option value="B+">B+</option>
+                                        <option value="B-">B-</option>
+                                        <option value="AB+">AB+</option>
+                                        <option value="AB-">AB-</option>
+                                        <option value="Unknown">Unknown</option>
+                                    </select>
+                                </div>
+                                <div class="filter-item filter-grow">
+                                    <label for="searchPat">Search:</label>
+                                    <input id="searchPat" type="search" placeholder="Search patient name, phone, or notes..." />
+                                </div>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table" id="patientTable">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Patient Name</th>
+                                            <th>Age</th>
+                                            <th>Gender</th>
+                                            <th>Blood Type</th>
+                                            <th>Contact Number</th>
+                                            <th>Medical Notes / Allergies</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="patientTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ======================================================= -->
+                <!-- 3. APPOINTMENT SCHEDULE VIEW                            -->
+                <!-- ======================================================= -->
+                <section id="viewAppointments" class="view-panel hidden">
+                    <div class="split-layout">
+                        <div class="card form-card">
+                            <h3>Schedule Appointment</h3>
+                            <form id="appointmentForm" class="crud-form" autocomplete="off">
+                                <div class="form-fields">
+                                    <div class="field-group">
+                                        <label for="apptDoctor">Select Doctor</label>
+                                        <select id="apptDoctor"></select>
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="apptPatient">Select Patient</label>
+                                        <select id="apptPatient"></select>
+                                    </div>
+                                    <div class="field-row-2">
+                                        <div class="field-group">
+                                            <label for="apptDate">Appointment Date</label>
+                                            <input id="apptDate" type="date" required />
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="apptTime">Time Slot (30-Min)</label>
+                                            <select id="apptTime"></select>
+                                        </div>
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="apptReason">Reason for Visit / Chief Complaint</label>
+                                        <input id="apptReason" type="text" placeholder="e.g. Annual ECG check-up" required />
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="apptStatus">Appointment Status</label>
+                                        <select id="apptStatus">
+                                            <option value="Scheduled">Scheduled</option>
+                                            <option value="In Consultation">In Consultation</option>
+                                            <option value="Completed">Completed</option>
+                                            <option value="Cancelled">Cancelled</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="btn-grid-2x2">
+                                    <button type="button" id="btnAddAppt" class="btn btn-primary">Book Slot</button>
+                                    <button type="button" id="btnUpdateAppt" class="btn btn-info">Update</button>
+                                    <button type="button" id="btnDeleteAppt" class="btn btn-danger">Delete</button>
+                                    <button type="button" id="btnClearAppt" class="btn btn-neutral">Clear Form</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="card panel-card">
+                            <div class="filter-bar">
+                                <div class="filter-item">
+                                    <label for="filterApptDateScope">Date:</label>
+                                    <select id="filterApptDateScope">
+                                        <option value="All">All Dates</option>
+                                        <option value="Today">Today Only</option>
+                                        <option value="Selected">Selected Date</option>
+                                    </select>
+                                    <input id="filterApptDate" type="date" disabled />
+                                </div>
+                                <div class="filter-item">
+                                    <label for="filterApptStatus">Status:</label>
+                                    <select id="filterApptStatus">
+                                        <option value="All">All Statuses</option>
+                                        <option value="Scheduled">Scheduled</option>
+                                        <option value="In Consultation">In Consultation</option>
+                                        <option value="Completed">Completed</option>
+                                        <option value="Cancelled">Cancelled</option>
+                                    </select>
+                                </div>
+                                <div class="filter-item filter-grow">
+                                    <label for="searchAppt">Search:</label>
+                                    <input id="searchAppt" type="search" placeholder="Search doctor, patient, or reason..." />
+                                </div>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table" id="appointmentTable">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Date</th>
+                                            <th>Time</th>
+                                            <th>Doctor</th>
+                                            <th>Specialty</th>
+                                            <th>Patient</th>
+                                            <th>Reason for Visit</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="appointmentTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ======================================================= -->
+                <!-- 4. DOCTOR TRACKER VIEW                                  -->
+                <!-- ======================================================= -->
+                <section id="viewDoctors" class="view-panel hidden">
+                    <div class="split-layout">
+                        <div class="card form-card">
+                            <h3>Doctor Profile &amp; Shift</h3>
+                            <form id="doctorForm" class="crud-form" autocomplete="off">
+                                <div class="form-fields">
+                                    <div class="field-group">
+                                        <label for="docName">Doctor Full Name</label>
+                                        <input id="docName" type="text" placeholder="e.g. Dr. Elena Cruz" required />
+                                    </div>
+                                    <div class="field-row-2">
+                                        <div class="field-group">
+                                            <label for="docSpec">Specialization</label>
+                                            <select id="docSpec"></select>
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="docRoom">Clinic / Room</label>
+                                            <input id="docRoom" type="text" placeholder="Room 201" required />
+                                        </div>
+                                    </div>
+                                    <div class="field-row-2">
+                                        <div class="field-group">
+                                            <label for="docPhone">Contact Number</label>
+                                            <input id="docPhone" type="text" placeholder="0917-555-0101" required />
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="docFee">Consultation Fee (₱)</label>
+                                            <input id="docFee" type="number" step="0.01" min="0" value="500.00" required />
+                                        </div>
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="docShift">Shift Hours</label>
+                                        <select id="docShift"></select>
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="docStatus">Current Availability Status</label>
+                                        <select id="docStatus">
+                                            <option value="Available">Available</option>
+                                            <option value="In Consultation">In Consultation</option>
+                                            <option value="On Leave">On Leave</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="btn-grid-2x2">
+                                    <button type="button" id="btnAddDoctor" class="btn btn-primary">Add Doctor</button>
+                                    <button type="button" id="btnUpdateDoctor" class="btn btn-info">Update</button>
+                                    <button type="button" id="btnDeleteDoctor" class="btn btn-danger">Delete</button>
+                                    <button type="button" id="btnClearDoctor" class="btn btn-neutral">Clear</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="card panel-card">
+                            <div class="filter-bar">
+                                <div class="filter-item">
+                                    <label for="filterDocSpec">Specialty:</label>
+                                    <select id="filterDocSpec"></select>
+                                </div>
+                                <div class="filter-item">
+                                    <label for="filterDocStatus">Status:</label>
+                                    <select id="filterDocStatus">
+                                        <option value="All">All Statuses</option>
+                                        <option value="Available">Available</option>
+                                        <option value="In Consultation">In Consultation</option>
+                                        <option value="On Leave">On Leave</option>
+                                    </select>
+                                </div>
+                                <div class="filter-item filter-grow">
+                                    <label for="searchDoc">Search:</label>
+                                    <input id="searchDoc" type="search" placeholder="Search doctor name, room, or phone..." />
+                                </div>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table" id="doctorTable">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Doctor Name</th>
+                                            <th>Specialization</th>
+                                            <th>Room</th>
+                                            <th>Contact</th>
+                                            <th>Shift Hours</th>
+                                            <th class="text-right">Fee</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="doctorTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="modal-card">
+            <h3 id="confirmTitle">Confirm Action</h3>
+            <p id="confirmMessage">Are you sure you want to proceed?</p>
+            <div class="modal-actions">
+                <button id="btnConfirmCancel" class="btn btn-neutral">Cancel</button>
+                <button id="btnConfirmOk" class="btn btn-danger">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Stack -->
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
